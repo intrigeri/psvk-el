@@ -1,5 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
+;;; $Id: psvk.el 2 2006-01-01 19:08:08Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17472 2005-11-21 20:42:01Z xsteve $
