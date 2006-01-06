@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 2 2006-01-01 19:08:08Z intrigeri $
+;;; $Id: psvk.el 3 2006-01-06 20:19:07Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17472 2005-11-21 20:42:01Z xsteve $
@@ -164,7 +164,7 @@
 ;; A     - svn-status-add-file-recursively  run 'svn add'
 ;; +     - svn-status-make-directory        run 'svn mkdir'
 ;; R     - svn-status-mv                    run 'svn mv'
-;; C-d   - svn-status-rm                    run 'svn rm'
+;; D     - svn-status-rm                    run 'svn rm'
 ;; M-c   - svn-status-cleanup               run 'svn cleanup'
 ;; b     - svn-status-blame                 run 'svn blame'
 ;; X e   - svn-status-export                run 'svn export'
@@ -303,6 +303,7 @@
 ;;; Code:
 
 (require 'easymenu)
+(require 'diff-mode nil t)
 
 ;;; user setable variables
 (defcustom svk-status-verbose t
@@ -837,6 +838,14 @@ To bind this to a different key, customize `svk-status-prefix-key'.")
   (define-key svk-global-keymap (kbd "=") 'svk-status-show-svk-diff)
   (define-key svk-global-keymap (kbd "c") 'svk-status-commit))
 
+(defvar svk-status-diff-mode-map ()
+  "Keymap used in `svk-status-diff-mode' for additional commands that are not defined in diff-mode.")
+(put 'svk-status-diff-mode-map 'risky-local-variable t) ;for Emacs 20.7
+
+(when (not svk-status-diff-mode-map)
+  (setq svk-status-diff-mode-map (copy-keymap diff-mode-shared-map))
+  (define-key svk-status-diff-mode-map [?w] 'svk-status-diff-save-current-defun-as-kill))
+
 (defvar svk-global-trac-map ()
   "Subkeymap used in `svk-global-keymap' for trac issue tracker commands.")
 (put 'svk-global-trac-map 'risky-local-variable t) ;for Emacs 20.7
@@ -1012,7 +1021,7 @@ is prompted for give extra arguments, which are appended to ARGLIST."
                   (set-process-sentinel svk-proc 'svk-process-sentinel)
                   (when svk-status-track-user-input
                     (set-process-filter svk-proc 'svk-process-filter)))
-              ;; (message "running synchron: %s %S" svk-exe arglist)
+              ;;(message "running synchron: %s %S" svk-exe arglist)
               (let ((process-environment (svk-process-environment)))
                 ;; `call-process' ignores `process-connection-type' and
                 ;; never opens a pseudoterminal.
@@ -1215,11 +1224,11 @@ The results are used to build the `svk-status-info' variable."
          ((= (svk-point-at-eol) (svk-point-at-bol)) ;skip blank lines
           nil)
          ((looking-at "Status against revision:[ ]+\\([0-9]+\\)")
-          ;; the above message appears for the main listing plus once for each svk:externals entry
+          ;; the above message appears for the main listing plus once for each svn:externals entry
           (unless svk-status-head-revision
             (setq svk-status-head-revision (match-string 1))))
          ((looking-at "Performing status on external item at '\\(.*\\)'")
-          ;; The *next* line has info about the directory named in svk:externals
+          ;; The *next* line has info about the directory named in svn:externals
           ;; [ie the directory in (match-string 1)]
           ;; we should parse it, and merge the info with what we have already know
           ;; but for now just ignore the line completely
@@ -1256,7 +1265,7 @@ The results are used to build the `svk-status-info' variable."
             (setq path (match-string 1)
                   local-rev -1
                   last-change-rev -1
-                  author (if (eq svk-file-mark 88) "" "?"))) ;clear author of svk:externals dirs
+                  author (if (eq svk-file-mark 88) "" "?"))) ;clear author of svn:externals dirs
            (t
             (error "Unknown status line format")))
           (unless path (setq path "."))
