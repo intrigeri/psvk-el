@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 4 2006-01-06 20:19:17Z intrigeri $
+;;; $Id: psvk.el 5 2006-01-06 20:19:28Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17472 2005-11-21 20:42:01Z xsteve $
@@ -34,7 +34,7 @@
 ;; seem to work. Others might work too, but it's not my fault.
 ;; Tested on:
 ;; * Debian GNU/Linux emacs-snapshot packages (GNU Emacs 22)
-;; * SVK 1.04
+;; * SVK 1.06
 ;;
 ;; M-x svk-status: run 'svk status -v'
 ;; and show the result in the *svk-status* buffer.  This buffer uses
