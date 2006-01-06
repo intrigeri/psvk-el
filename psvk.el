@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 9 2006-01-06 20:20:13Z intrigeri $
+;;; $Id: psvk.el 10 2006-01-06 20:20:25Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -57,6 +57,8 @@
 ;; * svk-log-edit-done (--targets)
 ;; * svk-status-base-dir (no .svn dir)
 ;; * svk-prop-edit-do-it: no --targets in SVK, and -F used for something else.
+;; * many others, to add '--' to command line since SVK thinks that filenames
+;;   beginning with '++' are options.
 
 ;; UNMODIFIED BUT WORKING ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
@@ -135,10 +137,8 @@
 ;;   exist in SVK 1.06; quite easy to fix, though
 ;; * 'svk export' does not exist.
 ;; * svk-status-base-dir: find the base checkout dir
-;; * add "--" to every command line between switches and filenames list, to
-;;   prevent the filenames such as '++psvk.state' to be misinterpreted as
-;;   options by SVK; propose this as a patch for psvn.el, too.
 ;; * add SVK functions that SVN does not support
+;; * submit SVK bug report for it's management of filenames starting with '++'.
 ;; * use this work to add SVK support to psvn.el
 
 ;; BUGS FOUND IN psvn.el ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
