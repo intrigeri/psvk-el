@@ -1,9 +1,9 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 5 2006-01-06 20:19:28Z intrigeri $
+;;; $Id: psvk.el 6 2006-01-06 20:19:38Z intrigeri $
 ;;; intrigeri@boum.org
 
-;; Based upon psvn.el 17472 2005-11-21 20:42:01Z xsteve $
+;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
 ;; psvn.el: Copyright (C) 2002-2004 by Stefan Reichoer <xsteve@nit.at>
 
 ;; psvn.el and psvk.el are free software; you can redistribute it
@@ -52,6 +52,10 @@
 ;; A     - svk-status-add-file-recursively           run 'svk add'
 ;; S-d   - svk-status-rm                             run 'svk rm'
 ;; I     - svk-status-parse-info
+;;
+;; Low-level functions:
+;; * svk-log-edit-done (--targets)
+;; * svk-status-base-dir (no .svn dir)
 
 ;; UNMODIFIED BUT WORKING ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
@@ -112,6 +116,7 @@
 ;; * V - svk-status-svkversion: AFAIK, no SVK equivalent command exist
 ;; * X e - svk-status-export (run 'svk export'): no need for this since a SVK
 ;;   working copy does not contain any metadata; cp will do the job :)
+;; * rm --force does not exist in SVK
 
 ;; TODO ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
@@ -121,15 +126,14 @@
 ;;     - svk-status-ediff-with-revision
 ;; * some functions can not work since they use --targets, which does not
 ;;   exist in SVK 1.04; quite easy to fix, though
+;; * svk-status-base-dir: find the base checkout dir
 ;; * add "--" to every command line between switches and filenames list, to
 ;;   prevent the filenames such as '++psvk.state' to be misinterpreted as
 ;;   options by SVK; propose this as a patch for psvn.el, too.
 ;; * add SVK functions that SVN does not support
-;; * after having well understood how clever/hard it would be, merge back
-;;   psvk.el into psvn.el ?
+;; * use this work to add SVK support to psvn.el
 
 ;; BUGS FOUND IN psvn.el ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;; (at least in the version I used to start with)
 ;;
 ;; * after setting/unsetting a user mark, the mark count is not updated; fixed
 ;;   by uncommenting the (svk-status-update-buffer) line in
@@ -1717,9 +1721,10 @@ repository than the working copy."
   (nth 7 line-info))
 (defun svk-status-line-info->locked (line-info)
   "Return whether LINE-INFO represents a locked file.
-This is column three of the `svk status' output.  The result will
-be nil or \"L\".  \(A file becomes locked when an operation is
-interupted; run \\[svk-status-cleanup]' to unlock it.\)"
+This is column three of the `svk status' output.
+The result will be nil or \"L\".
+\(A file becomes locked when an operation is interupted; run \\[svk-status-cleanup]'
+to unlock it.\)"
   (nth 8 line-info))
 (defun svk-status-line-info->historymark (line-info)
   "Mark from column four of output from `svk status'.
@@ -1916,7 +1921,55 @@ When called with the prefix argument 0, use the full path name."
         (insert tag-string))
       (delete-char 1))))
 
-;;(svk-status-annotate-status-buffer-entry)
+
+
+;; (svn-status-update-with-command-list '(("++ideas" committed) ("a.txt" committed) ("alf")))
+;; (svn-status-update-with-command-list (svn-status-parse-commit-output))
+
+
+; (defun svn-status-parse-commit-output ()
+;   "Parse the output of svn commit.
+; Return a list that is suitable for `svn-status-update-with-command-list'"
+;   (save-excursion
+;     (set-buffer "*svn-process*")
+;     (let ((action)
+;           (name)
+;           (skip)
+;           (result))
+;       (goto-char (point-min))
+;       (setq svn-status-commit-rev-number nil)
+;       (setq skip nil) ; set to t whenever we find a line not about a committed file
+;       (while (< (point) (point-max))
+;         (cond ((= (svn-point-at-eol) (svn-point-at-bol)) ;skip blank lines
+;                (setq skip t))
+;               ((looking-at "Sending")
+;                (setq action 'committed))
+;               ((looking-at "Adding")
+;                (setq action 'added))
+;               ((looking-at "Deleting")
+;                (setq action 'deleted))
+;               ((looking-at "Transmitting file data")
+;                (setq skip t))
+;               ((looking-at "Committed revision \\([0-9]+\\)")
+;                (setq svn-status-commit-rev-number
+;                      (string-to-number (svn-match-string-no-properties 1)))
+;                (setq skip t))
+;               (t ;; this should never be needed(?)
+;                (setq action 'unknown)))
+;         (unless skip                                ;found an interesting line
+;           (forward-char 15)
+;           (when svn-status-operated-on-dot
+;             ;; when the commit used . as argument, delete the trailing directory
+;             ;; from the svn output
+;             (search-forward "/" nil t))
+;           (setq name (buffer-substring-no-properties (point) (svn-point-at-eol)))
+;           (setq result (cons (list name action)
+;                              result))
+;           (setq skip nil))
+;         (forward-line 1))
+;       result)))
+;;(svn-status-parse-commit-output)
+;;(svn-status-annotate-status-buffer-entry)
 
 (defun svk-status-parse-ar-output ()
   "Parse the output of svk add|remove.
@@ -1945,6 +1998,8 @@ Return a list that is suitable for `svk-status-update-with-command-list'"
           (setq skip nil))
         (forward-line 1))
       result)))
+;;(svn-status-parse-ar-output)
+;; (svn-status-update-with-command-list (svn-status-parse-ar-output))
 
 (defun svk-status-line-info->directory-p (line-info)
   "Return t if LINE-INFO refers to a directory, nil otherwise.
@@ -2648,7 +2703,7 @@ If ARG then prompt for revision to diff against, else compare working copy with 
       ;; the user would have marked them if he wanted them to be compared.
       ;; So we'll look for the "Index: foo" line that marks the first file
       ;; in the diff output, and delete it and everything that follows.
-      ;; This is made more complicated by the fact that `svk-status-diff-mode'
+      ;; This is made more complicated by the fact that `svk-status-activate-diff-mode'
       ;; expects the output to be left in the *svk-process* buffer.
       (unless recursive
         ;; Check `directory-p' relative to the `default-directory' of the
@@ -2660,17 +2715,38 @@ If ARG then prompt for revision to diff against, else compare working copy with 
               (when (re-search-forward "^Index: " nil t)
                 (delete-region (match-beginning 0) (point-max))))
             (goto-char (setq beginning (point-max))))))))
-  (svk-status-diff-mode))
+  (svk-status-activate-diff-mode))
 
-(defun svk-status-diff-mode ()
+(defun svk-status-diff-save-current-defun-as-kill ()
+  "Copy the function name for the change at point to the kill-ring.
+That function uses `add-log-current-defun'"
+  (interactive)
+  (let ((func-name (add-log-current-defun)))
+    (if func-name
+        (progn
+          (kill-new func-name)
+          (message "Copied %S" func-name))
+      (message "No current defun detected."))))
+
+
+(defun svk-status-activate-diff-mode ()
   "Show the *svk-process* buffer, using the diff-mode."
   (svk-status-show-process-output 'diff t)
   (save-excursion
     (set-buffer svk-status-last-output-buffer-name)
-    (when (fboundp 'diff-mode) ;not in GNU Emacs 20.7
-      (diff-mode)
-      (font-lock-fontify-buffer))
+    (svk-status-diff-mode)
     (setq buffer-read-only t)))
+
+
+(define-derived-mode svk-status-diff-mode fundamental-mode "svk-diff"
+  "Major mode to display svk diffs. Derives from `diff-mode'.
+
+Commands:
+\\{svk-status-diff-mode-map}
+"
+  (let ((diff-mode-shared-map (copy-keymap svk-status-diff-mode-map))
+        major-mode mode-name)
+    (diff-mode)))
 
 (defun svk-status-show-process-buffer ()
   "Show the content of the *svk-process* buffer"
@@ -2746,7 +2822,7 @@ itself) before running mv."
       (error "No destination entered; no files moved"))
     (unless (string-match "^[^:/]+://" dest) ; Is it a URI?
       (setq dest (file-relative-name dest)))
-
+;
     ;;do the move: svk mv only lets us move things once at a time, so
     ;;we need to run svk mv once for each file (hence second arg to
     ;;svk-run-svk is nil.)
@@ -2824,8 +2900,7 @@ See `svk-status-marked-files' for what counts as selected."
   (interactive)
   (message "Running `svk update' for %s" default-directory)
   ;TODO: use file names also
-  (svk-run-svk t t 'update "update")
-  )
+  (svk-run-svk t t 'update "update"))
 
 (defun svk-status-commit ()
   "Commit selected files.
@@ -2893,6 +2968,20 @@ See `svk-status-marked-files' for what counts as selected."
       (svk-status-create-arg-file svk-status-temp-arg-file "" (svk-status-marked-files) "")
       (svk-run-svk t t 'resolved "resolved" "--targets" svk-status-temp-arg-file))))
 
+
+; (defun svn-status-svnversion ()
+;   "Run svnversion on the directory that contains the file at point."
+;   (interactive)
+;   (svn-status-ensure-cursor-on-file)
+;   (let ((simple-path (svn-status-line-info->filename (svn-status-get-line-information)))
+;         (full-path (svn-status-line-info->full-path (svn-status-get-line-information)))
+;         (version))
+;     (unless (file-directory-p simple-path)
+;       (setq simple-path (or (file-name-directory simple-path) "."))
+;       (setq full-path (file-name-directory full-path)))
+;     (setq version (shell-command-to-string (concat "svnversion -n " full-path)))
+;     (message "svnversion for '%s': %s" simple-path version)
+;     version))
 
 ;; --------------------------------------------------------------------------------
 ;; Update the `svk-status-buffer-name' buffer, when a file is saved
@@ -3655,7 +3744,7 @@ When called with a prefix argument, ask the user for the revision."
     (when arg
       (setq rev-arg (read-string "Revision for changeset: " rev-arg)))
     (svk-run-svk nil t 'diff "diff" (concat "-r" rev-arg))
-    (svk-status-diff-mode)))
+    (svk-status-activate-diff-mode)))
 
 (defun svk-log-edit-log-entry ()
   "Edit the given log entry."
