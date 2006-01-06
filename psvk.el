@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 6 2006-01-06 20:19:38Z intrigeri $
+;;; $Id: psvk.el 7 2006-01-06 20:19:49Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -87,24 +87,27 @@
 ;; RET   - svk-status-find-file-or-examine-directory
 ;; w     - svk-status-copy-filename-as-kill
 ;; M-c   - svk-status-cleanup               run 'svk cleanup'
+;; $     - svk-status-toggle-elide
+;; ~     - svk-status-get-specific-revision
+;; P d   - svk-status-property-delete
 
 ;; UNTESTED ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
 ;; X v   - svk-status-resolved              run 'svk resolved'
 ;; R     - svk-status-mv                    run 'svk mv'
-;; ~     - svk-status-get-specific-revision
-;; E     - svk-status-ediff-with-revision
 ;; X X   - svk-status-resolve-conflicts
-;; $     - svk-status-toggle-elide
 ;; P s   - svk-status-property-set
-;; P d   - svk-status-property-delete
 ;; P e   - svk-status-property-edit-one-entry
 ;; P i   - svk-status-property-ignore-file
 ;; P I   - svk-status-property-ignore-file-extension
-;; P C-i - svk-status-property-edit-svk-ignore
+;; P C-i - svk-status-property-edit-svn-ignore
 ;; P k   - svk-status-property-set-keyword-list
 ;; P y   - svk-status-property-set-eol-style
 ;; P x   - svk-status-property-set-executable
+
+;; NOT WORKING (YET) ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;
+;; E     - svk-status-ediff-with-revision
 
 ;; REMOVED ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
@@ -1455,8 +1458,8 @@ A and B must be line-info's."
   ;; which [(control ?i)] won't match.  Handle it separately.
   ;; On GNU Emacs, the following two forms bind the same key,
   ;; reducing clutter in `where-is'.
-  (define-key svk-status-mode-property-map [(control ?i)] 'svk-status-property-edit-svk-ignore)
-  (define-key svk-status-mode-property-map (kbd "TAB") 'svk-status-property-edit-svk-ignore)
+  (define-key svk-status-mode-property-map [(control ?i)] 'svk-status-property-edit-svn-ignore)
+  (define-key svk-status-mode-property-map (kbd "TAB") 'svk-status-property-edit-svn-ignore)
   (define-key svk-status-mode-property-map (kbd "k") 'svk-status-property-set-keyword-list)
   (define-key svk-status-mode-property-map (kbd "y") 'svk-status-property-set-eol-style)
   (define-key svk-status-mode-property-map (kbd "x") 'svk-status-property-set-executable)
@@ -1519,7 +1522,7 @@ A and B must be line-info's."
      "---"
      ["svn:ignore File..." svk-status-property-ignore-file t]
      ["svn:ignore File Extension..." svk-status-property-ignore-file-extension t]
-     ["Edit svn:ignore Property" svk-status-property-edit-svk-ignore t]
+     ["Edit svn:ignore Property" svk-status-property-edit-svn-ignore t]
      "---"
      ["Edit svn:keywords List" svk-status-property-set-keyword-list t]
      ["Select svn:eol-style" svk-status-property-set-eol-style t]
@@ -3402,7 +3405,7 @@ When called with a prefix argument, it is possible to enter a new property."
       (setq d-list (cdr d-list)))
     (svk-status-update)))
 
-(defun svk-status-property-edit-svk-ignore ()
+(defun svk-status-property-edit-svn-ignore ()
   (interactive)
   (let* ((line-info (svk-status-get-line-information))
          (dir (if (svk-status-line-info->directory-p line-info)
