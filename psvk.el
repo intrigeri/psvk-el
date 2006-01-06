@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 8 2006-01-06 20:20:02Z intrigeri $
+;;; $Id: psvk.el 9 2006-01-06 20:20:13Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -133,6 +133,7 @@
 ;;     - svk-status-ediff-with-revision
 ;; * some functions can not work since they use --targets, which does not
 ;;   exist in SVK 1.06; quite easy to fix, though
+;; * 'svk export' does not exist.
 ;; * svk-status-base-dir: find the base checkout dir
 ;; * add "--" to every command line between switches and filenames list, to
 ;;   prevent the filenames such as '++psvk.state' to be misinterpreted as
@@ -2660,7 +2661,7 @@ See `svk-status-marked-files' for what counts as selected."
   "Run `svk blame' on the current file."
   (interactive)
   ;;(svk-run-svk t t 'blame "blame" "-r" "BASE" (svk-status-line-info->filename (svk-status-get-line-information))))
-  (svk-run-svk t t 'blame "blame" (svk-status-line-info->filename (svk-status-get-line-information))))
+  (svk-run-svk t t 'blame "blame" "--" (svk-status-line-info->filename (svk-status-get-line-information))))
 
 (defun svk-status-show-svk-diff (arg)
   "Run `svk diff' on the current file.
@@ -2706,6 +2707,7 @@ If ARG then prompt for revision to diff against, else compare working copy with 
                                 "HEAD" "BASE")
                           revision)
                    (unless recursive "--non-recursive")
+                   "--"
                    (svk-status-line-info->filename line-info))
       (setq clear-buf nil)
 
@@ -2772,7 +2774,7 @@ When this function is called with a prefix argument, use the actual file instead
   (interactive "P")
   (let ((file-names (svk-status-get-file-list-names (not arg))))
     (message "adding: %s"  (mapconcat 'identity file-names ", "))
-    (svk-run-svk t t 'add (append (list "add") file-names))))
+    (svk-run-svk t t 'add "add" "--" file-names)))
 
 (defun svk-status-add-file (arg)
   "Run `svk add' on all selected files.
@@ -2783,8 +2785,7 @@ When this function is called with a prefix argument, use the actual file instead
   (interactive "P")
   (let ((file-names (svk-status-get-file-list-names (not arg))))
     (message "adding: %s" (mapconcat 'identity file-names ", "))
-    (svk-run-svk t t 'add (append (list "add" "--non-recursive") file-names))
-    ))
+    (svk-run-svk t t 'add "add" "--non-recursive" "--" file-names)))
 
 (defun svk-status-make-directory (dir)
   "Run `svk mkdir DIR'."
@@ -2891,7 +2892,7 @@ See `svk-status-marked-files' for what counts as selected."
                (format "Revert %s? " (car file-names))
              (format "Revert %d files? " num-of-files)))
       (message "reverting: %s" (mapconcat 'identity file-names ", "))
-      (svk-run-svk t t 'revert (append (list "revert") file-names)))))
+      (svk-run-svk t t 'revert "revert" "--" file-names))))
 
 (defun svk-status-rm ()
   "Run `svk rm' on all selected files.
@@ -2904,7 +2905,7 @@ See `svk-status-marked-files' for what counts as selected."
                (format "Remove %s? " (car file-names))
              (format "Remove %d files? " num-of-files)))
       (message "removing: %s" (mapconcat 'identity file-names ", "))
-      (svk-run-svk t t 'rm (append (list "rm") file-names)))))
+      (svk-run-svk t t 'rm "rm" "--" file-names)))))
 
 (defun svk-status-update-cmd ()
   "Run `svk update'."
@@ -2962,7 +2963,7 @@ When this function is called with a prefix argument, use the actual file instead
     (if file-names
         (progn
           (message "svk-status-cleanup %S" file-names)
-          (svk-run-svk t t 'cleanup (append (list "cleanup") file-names)))
+          (svk-run-svk t t 'cleanup "cleanup" "--" file-names))
       (message "No valid file selected - No status cleanup possible"))))
 
 (defun svk-status-resolved ()
@@ -3123,7 +3124,7 @@ names are relative to the directory where `svk-status' was run."
                                                    (file-name-nondirectory file-name)
                                                    ".svk-base"))
                    (progn
-                     (svk-run-svk nil t 'cat "cat" "-r" revision file-name)
+                     (svk-run-svk nil t 'cat "cat" "-r" revision "--" file-name)
                      ;;todo: error processing
                      ;;svk: Filesystem has no item
                      ;;svk: file not found: revision `15', path `/trunk/file.txt'
@@ -3213,13 +3214,14 @@ Note: use C-q C-j to send a line termination character."
   (let ((file-names (svk-status-marked-file-names)))
     (if file-names
         (progn
-          (svk-run-svk t t 'proplist (append (list "proplist" "-v") file-names)))
+          (svk-run-svk t t 'proplist "proplist" "-v" "--" file-names))
       (message "No valid file selected - No property listing possible"))))
 
 (defun svk-status-proplist-start ()
   (svk-status-ensure-cursor-on-file)
-  (svk-run-svk t t 'proplist-parse "proplist" (svk-status-line-info->filename
-                                               (svk-status-get-line-information))))
+  (svk-run-svk t t 'proplist-parse "proplist" "--"
+               (svk-status-line-info->filename (svk-status-get-line-information))))
+
 (defun svk-status-property-edit-one-entry (arg)
   "Edit a property.
 When called with a prefix argument, it is possible to enter a new property."
@@ -3273,8 +3275,9 @@ When called with a prefix argument, it is possible to enter a new property."
                         (svk-status-marked-file-names))
                (let ((file-names (svk-status-marked-file-names)))
                  (when file-names
-                   (svk-run-svk nil t 'propset
-                                (append (list "propset" prop-name (shell-quote-argument prop-value) "--") file-names))
+                   (svk-run-svk nil t 'propset "propset"
+                                prop-name (shell-quote-argument prop-value)
+                                "--" file-names)
                    )
                  )
                (message "propset finished.")
@@ -3288,8 +3291,7 @@ When called with a prefix argument, it is possible to enter a new property."
                (let ((file-names (svk-status-marked-file-names)))
                  (when file-names
                    (message "Going to delete prop %s for %s" prop-name file-names)
-                   (svk-run-svk t t 'propdel
-                                (append (list "propdel" prop-name) file-names))))))))))
+                   (svk-run-svk t t 'propdel "propdel" prop-name "--" file-names)))))))))
 
 (defun svk-status-property-edit (file-info-list prop-name &optional new-prop-value)
   (let* ((commit-buffer (get-buffer-create "*svk-property-edit*"))
@@ -3298,7 +3300,7 @@ When called with a prefix argument, it is possible to enter a new property."
          (file-name (svk-status-line-info->filename (car file-info-list)))
          (prop-value))
     (message "Edit property %s for file %s" prop-name file-name)
-    (svk-run-svk nil t 'propget-parse "propget" prop-name file-name)
+    (svk-run-svk nil t 'propget-parse "propget" prop-name "--" file-name)
     (save-excursion
       (set-buffer "*svk-process*")
       (setq prop-value (if (> (point-max) 1)
@@ -3500,13 +3502,11 @@ Commands:
       (setq svk-status-propedit-property-value (buffer-string)))
     (when file-names            ; there are files to change properties
       (setq svk-status-propedit-file-list nil)
-      (svk-run-svk async t 'propset
-                   (append
-                    (list "propset"
-                          svk-status-propedit-property-name
-                          svk-status-propedit-property-value
-                          "--")
-                    file-names))
+      (svk-run-svk async t 'propset "propset"
+                   svk-status-propedit-property-name
+                   svk-status-propedit-property-value
+                   "--"
+                   file-names)
       (unless async (setq svk-status-propedit-property-value nil)))
     (when svk-status-pre-propedit-window-configuration
       (set-window-configuration svk-status-pre-propedit-window-configuration))))
