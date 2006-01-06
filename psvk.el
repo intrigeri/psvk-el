@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 3 2006-01-06 20:19:07Z intrigeri $
+;;; $Id: psvk.el 4 2006-01-06 20:19:17Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17472 2005-11-21 20:42:01Z xsteve $
@@ -1424,6 +1424,8 @@ A and B must be line-info's."
 
   (define-key svk-status-mode-map (kbd "C-n") 'svk-status-next-line)
   (define-key svk-status-mode-map (kbd "C-p") 'svk-status-previous-line)
+  (define-key svk-status-mode-map (kbd "n") 'svk-status-next-line)
+  (define-key svk-status-mode-map (kbd "p") 'svk-status-previous-line)
   (define-key svk-status-mode-map (kbd "<down>") 'svk-status-next-line)
   (define-key svk-status-mode-map (kbd "<up>") 'svk-status-previous-line)
   (define-key svk-status-mode-map (kbd "C-x C-j") 'svk-status-dired-jump)
@@ -1511,13 +1513,13 @@ A and B must be line-info's."
      ["Edit One Property..." svk-status-property-edit-one-entry t]
      ["svk propdel..." svk-status-property-delete t]
      "---"
-     ["svk:ignore File..." svk-status-property-ignore-file t]
-     ["svk:ignore File Extension..." svk-status-property-ignore-file-extension t]
-     ["Edit svk:ignore Property" svk-status-property-edit-svk-ignore t]
+     ["svn:ignore File..." svk-status-property-ignore-file t]
+     ["svn:ignore File Extension..." svk-status-property-ignore-file-extension t]
+     ["Edit svn:ignore Property" svk-status-property-edit-svk-ignore t]
      "---"
-     ["Edit svk:keywords List" svk-status-property-set-keyword-list t]
-     ["Select svk:eol-style" svk-status-property-set-eol-style t]
-     ["Set svk:executable" svk-status-property-set-executable t]
+     ["Edit svn:keywords List" svk-status-property-set-keyword-list t]
+     ["Select svn:eol-style" svk-status-property-set-eol-style t]
+     ["Set svn:executable" svk-status-property-set-executable t]
      )
     ("Options"
      ["Save Options" svk-status-save-state t]
@@ -3006,7 +3008,7 @@ names are relative to the directory where `svk-status' was run."
            ;; revision number and save "foo.~123~" rather than "foo.~HEAD~"?
            ;; OTOH, `auto-mode-alist' already ignores ".~HEAD~" suffixes,
            ;; and if users often want to know the revision numbers of such
-           ;; files, they can use svk:keywords.
+           ;; files, they can use svn:keywords.
            (file-name-with-revision (concat file-name ".~" revision "~")))
       ;; `add-to-list' would unnecessarily check for duplicates.
       (push (cons file-name file-name-with-revision)
@@ -3280,7 +3282,7 @@ When called with a prefix argument, it is possible to enter a new property."
       (save-window-excursion
         (when (y-or-n-p (format "Ignore %S for %s? " ext-list dir))
           (svk-status-property-edit
-           (list (svk-status-find-info-for-file-name dir)) "svk:ignore" ext-list)
+           (list (svk-status-find-info-for-file-name dir)) "svn:ignore" ext-list)
           (svk-prop-edit-do-it nil)))   ; synchronous
       (setq d-list (cdr d-list)))
     (svk-status-update)))
@@ -3305,7 +3307,7 @@ When called with a prefix argument, it is possible to enter a new property."
       (save-window-excursion
         (when (y-or-n-p (format "Ignore %S for %s? " ext-list dir))
           (svk-status-property-edit
-           (list (svk-status-find-info-for-file-name dir)) "svk:ignore"
+           (list (svk-status-find-info-for-file-name dir)) "svn:ignore"
            ext-list)
           (svk-prop-edit-do-it nil)))
       (setq d-list (cdr d-list)))
@@ -3318,29 +3320,29 @@ When called with a prefix argument, it is possible to enter a new property."
                   (svk-status-line-info->filename line-info)
                 (svk-status-get-directory line-info))))
     (svk-status-property-edit
-     (list (svk-status-find-info-for-file-name dir)) "svk:ignore")
-    (message "Edit svk:ignore on %s" dir)))
+     (list (svk-status-find-info-for-file-name dir)) "svn:ignore")
+    (message "Edit svn:ignore on %s" dir)))
 
 
 (defun svk-status-property-set-keyword-list ()
-  "Edit the svk:keywords property on the marked files."
+  "Edit the svn:keywords property on the marked files."
   (interactive)
-  ;;(message "Set svk:keywords for %S" (svk-status-marked-file-names))
-  (svk-status-property-edit (svk-status-marked-files) "svk:keywords"))
+  ;;(message "Set svn:keywords for %S" (svk-status-marked-file-names))
+  (svk-status-property-edit (svk-status-marked-files) "svn:keywords"))
 
 (defun svk-status-property-set-eol-style ()
-  "Edit the svk:eol-style property on the marked files."
+  "Edit the svn:eol-style property on the marked files."
   (interactive)
   (svk-status-property-set-property
-   (svk-status-marked-files) "svk:eol-style"
-   (completing-read "Set svk:eol-style for the marked files: "
+   (svk-status-marked-files) "svn:eol-style"
+   (completing-read "Set svn:eol-style for the marked files: "
                     (mapcar 'list '("native" "CRLF" "LF" "CR"))
                     nil t)))
 
 (defun svk-status-property-set-executable ()
-  "Set the svk:executable property on the marked files."
+  "Set the svn:executable property on the marked files."
   (interactive)
-  (svk-status-property-set-property (svk-status-marked-files) "svk:executable" "*"))
+  (svk-status-property-set-property (svk-status-marked-files) "svn:executable" "*"))
 
 ;; --------------------------------------------------------------------------------
 ;; svk-prop-edit-mode:
@@ -3504,8 +3506,8 @@ Commands:
       (write-region (point-min) (point-max) svk-status-temp-file-to-remove nil 1)))
   (if svk-log-edit-update-log-entry
       (when (y-or-n-p "Update the log entry? ")
-        ;;   svk propset svk:log --revprop -r11672 -F file
-        (svk-run-svk nil t 'propset "propset" "svk:log" "--revprop"
+        ;;   svk propset svn:log --revprop -r11672 -F file
+        (svk-run-svk nil t 'propset "propset" "svn:log" "--revprop"
                      (concat "-r" svk-log-edit-update-log-entry)
                      "-F" svk-status-temp-file-to-remove)
         (save-excursion
@@ -3660,7 +3662,7 @@ When called with a prefix argument, ask the user for the revision."
   (interactive)
   (let ((rev (svk-log-revision-at-point))
         (log-message))
-    (svk-run-svk nil t 'propget-parse "propget" "--revprop" (concat "-r" rev) "svk:log")
+    (svk-run-svk nil t 'propget-parse "propget" "--revprop" (concat "-r" rev) "svn:log")
     (save-excursion
       (set-buffer "*svk-process*")
       (setq log-message (if (> (point-max) 1)
