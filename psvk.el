@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 7 2006-01-06 20:19:49Z intrigeri $
+;;; $Id: psvk.el 8 2006-01-06 20:20:02Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -56,6 +56,7 @@
 ;; Low-level functions:
 ;; * svk-log-edit-done (--targets)
 ;; * svk-status-base-dir (no .svn dir)
+;; * svk-prop-edit-do-it: no --targets in SVK, and -F used for something else.
 
 ;; UNMODIFIED BUT WORKING ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
@@ -84,12 +85,15 @@
 ;; h     - svk-status-use-history
 ;; q     - svk-status-bury-buffer
 ;; P l   - svk-status-property-list
+;; P d   - svk-status-property-delete
+;; P y   - svk-status-property-set-eol-style
+;; P e   - svk-status-property-edit-one-entry
+;; P x   - svk-status-property-set-executable
 ;; RET   - svk-status-find-file-or-examine-directory
 ;; w     - svk-status-copy-filename-as-kill
 ;; M-c   - svk-status-cleanup               run 'svk cleanup'
 ;; $     - svk-status-toggle-elide
 ;; ~     - svk-status-get-specific-revision
-;; P d   - svk-status-property-delete
 
 ;; UNTESTED ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
@@ -97,13 +101,9 @@
 ;; R     - svk-status-mv                    run 'svk mv'
 ;; X X   - svk-status-resolve-conflicts
 ;; P s   - svk-status-property-set
-;; P e   - svk-status-property-edit-one-entry
 ;; P i   - svk-status-property-ignore-file
 ;; P I   - svk-status-property-ignore-file-extension
 ;; P C-i - svk-status-property-edit-svn-ignore
-;; P k   - svk-status-property-set-keyword-list
-;; P y   - svk-status-property-set-eol-style
-;; P x   - svk-status-property-set-executable
 
 ;; NOT WORKING (YET) ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
@@ -123,12 +123,16 @@
 
 ;; TODO ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
+;; * quote some arguments for shell (filenames as args, filenames as svn:ignore,
+;;   etc.)
+;; * args list flattening is done by svk-status-flatten-list, no need to do it
+;;   manually
 ;; * the functions using svk-status-get-specific-revision-internal can not work,
 ;;   since it needs svn-wc-adm-dir-name (.svn) that was obviously removed:
 ;;     - svk-status-get-specific-revision
 ;;     - svk-status-ediff-with-revision
 ;; * some functions can not work since they use --targets, which does not
-;;   exist in SVK 1.04; quite easy to fix, though
+;;   exist in SVK 1.06; quite easy to fix, though
 ;; * svk-status-base-dir: find the base checkout dir
 ;; * add "--" to every command line between switches and filenames list, to
 ;;   prevent the filenames such as '++psvk.state' to be misinterpreted as
@@ -141,6 +145,8 @@
 ;; * after setting/unsetting a user mark, the mark count is not updated; fixed
 ;;   by uncommenting the (svk-status-update-buffer) line in
 ;;   svk-status-apply-usermark
+;; * svn-status-property-set-property: does not use file-info-list arg to feed
+;;   svn-status-propedit-file-list
 
 ;; psvn.el commentary ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
@@ -607,6 +613,7 @@ This is nil if the log entry is for a new commit.")
 (defvar svk-status-root-return-info nil)
 (defvar svk-status-property-edit-must-match-flag nil)
 (defvar svk-status-propedit-property-name nil)
+(defvar svk-status-propedit-property-value nil)
 (defvar svk-status-propedit-file-list nil)
 (defvar svk-status-mode-line-process "")
 (defvar svk-status-mode-line-process-status "")
@@ -1012,7 +1019,8 @@ is prompted for give extra arguments, which are appended to ARGLIST."
             (sit-for 0.1)
             (if run-asynchron
                 (progn
-                  ;;(message "running asynchron: %s %S" svk-exe arglist)
+                  (message "running asynchron: %s %S" svk-exe arglist)
+                  (sit-for 7)
                   (let ((process-environment (svk-process-environment))
                         (process-connection-type nil))
                     ;; Communicate with the subprocess via pipes rather
@@ -1028,7 +1036,7 @@ is prompted for give extra arguments, which are appended to ARGLIST."
                   (set-process-sentinel svk-proc 'svk-process-sentinel)
                   (when svk-status-track-user-input
                     (set-process-filter svk-proc 'svk-process-filter)))
-              ;;(message "running synchron: %s %S" svk-exe arglist)
+              (message "running synchron: %s %S" svk-exe arglist)
               (let ((process-environment (svk-process-environment)))
                 ;; `call-process' ignores `process-connection-type' and
                 ;; never opens a pseudoterminal.
@@ -2645,7 +2653,7 @@ See `svk-status-marked-files' for what counts as selected."
 See `svk-status-marked-files' for what counts as selected."
   (interactive)
   (let ((file-names (svk-status-marked-file-names)))
-    (if file-names (svk-run-svk t t 'info (append (list "info") file-names)))))
+    (if file-names (svk-run-svk t t 'info "info" "--" file-names))))
 
 ;; Todo: add possiblity to specify the revision
 (defun svk-status-blame ()
@@ -3266,7 +3274,7 @@ When called with a prefix argument, it is possible to enter a new property."
                (let ((file-names (svk-status-marked-file-names)))
                  (when file-names
                    (svk-run-svk nil t 'propset
-                                (append (list "propset" prop-name prop-value) file-names))
+                                (append (list "propset" prop-name (shell-quote-argument prop-value) "--") file-names))
                    )
                  )
                (message "propset finished.")
@@ -3327,7 +3335,7 @@ When called with a prefix argument, it is possible to enter a new property."
     ;; only the accessible part.  So we need not erase the rest here.
     (delete-region (point-min) (point-max))
     (insert prop-value))
-  (setq svk-status-propedit-file-list (svk-status-marked-files))
+  (setq svk-status-propedit-file-list file-info-list)
   (setq svk-status-propedit-property-name prop-name)
   (svk-prop-edit-do-it nil)
   (svk-status-update))
@@ -3481,27 +3489,27 @@ Commands:
   (svk-prop-edit-do-it t))
 
 (defun svk-prop-edit-do-it (async)
-  (message "svk propset %s on %s"
-           svk-status-propedit-property-name
-           (mapcar 'svk-status-line-info->filename svk-status-propedit-file-list))
-  (save-excursion
-    (set-buffer (get-buffer "*svk-property-edit*"))
-    (when (fboundp 'set-buffer-file-coding-system)
-      (set-buffer-file-coding-system 'undecided-unix nil))
-    (setq svk-status-temp-file-to-remove
-          (concat svk-status-temp-dir "svk-prop-edit.txt" svk-temp-suffix))
-    (write-region (point-min) (point-max) svk-status-temp-file-to-remove nil 1))
-  (when svk-status-propedit-file-list ; there are files to change properties
-    (svk-status-create-arg-file svk-status-temp-arg-file ""
-                                svk-status-propedit-file-list "")
-    (setq svk-status-propedit-file-list nil)
-    (svk-run-svk async t 'propset "propset"
-         svk-status-propedit-property-name
-                 "--targets" svk-status-temp-arg-file
-                 "-F" (concat svk-status-temp-dir "svk-prop-edit.txt" svk-temp-suffix))
-    (unless async (svk-status-remove-temp-file-maybe)))
-  (when svk-status-pre-propedit-window-configuration
-    (set-window-configuration svk-status-pre-propedit-window-configuration)))
+  (let ((file-names (mapcar 'svk-status-line-info->filename svk-status-propedit-file-list)))
+    (message "svk propset %s on %s"
+             svk-status-propedit-property-name
+             (mapconcat 'identity file-names ", "))
+    (save-excursion
+      (set-buffer (get-buffer "*svk-property-edit*"))
+      (when (fboundp 'set-buffer-file-coding-system)
+        (set-buffer-file-coding-system 'undecided-unix nil))
+      (setq svk-status-propedit-property-value (buffer-string)))
+    (when file-names            ; there are files to change properties
+      (setq svk-status-propedit-file-list nil)
+      (svk-run-svk async t 'propset
+                   (append
+                    (list "propset"
+                          svk-status-propedit-property-name
+                          svk-status-propedit-property-value
+                          "--")
+                    file-names))
+      (unless async (setq svk-status-propedit-property-value nil)))
+    (when svk-status-pre-propedit-window-configuration
+      (set-window-configuration svk-status-pre-propedit-window-configuration))))
 
 (defun svk-prop-edit-svk-diff (arg)
   (interactive "P")
