@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 12 2006-01-10 20:21:31Z intrigeri $
+;;; $Id: psvk.el 13 2006-01-10 20:21:54Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -126,7 +126,7 @@
 ;; TODO ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
 ;; * quote some arguments for the shell (filenames as args, filenames as
-;;   svn:ignore, etc.)
+;;   svn:ignore, etc.) ? VC does not... should we?
 ;; * the functions using svk-status-get-specific-revision-internal can not work,
 ;;   since it needs svn-wc-adm-dir-name (.svn) that was obviously removed:
 ;;     - svk-status-get-specific-revision
