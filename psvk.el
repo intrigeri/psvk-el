@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 14 2006-01-10 20:22:17Z intrigeri $
+;;; $Id: psvk.el 15 2006-01-10 20:22:39Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -3275,7 +3275,7 @@ When called with a prefix argument, it is possible to enter a new property."
                (let ((file-names (svk-status-marked-file-names)))
                  (when file-names
                    (svk-run-svk nil t 'propset "propset"
-                                prop-name (shell-quote-argument prop-value)
+                                prop-name prop-value
                                 "--" file-names)
                    )
                  )
