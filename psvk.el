@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 10 2006-01-06 20:20:25Z intrigeri $
+;;; $Id: psvk.el 11 2006-01-10 20:21:10Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -125,8 +125,8 @@
 
 ;; TODO ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;
-;; * quote some arguments for shell (filenames as args, filenames as svn:ignore,
-;;   etc.)
+;; * quote some arguments for the shell (filenames as args, filenames as
+;;   svn:ignore, etc.)
 ;; * args list flattening is done by svk-status-flatten-list, no need to do it
 ;;   manually
 ;; * the functions using svk-status-get-specific-revision-internal can not work,
@@ -2892,7 +2892,7 @@ See `svk-status-marked-files' for what counts as selected."
                (format "Revert %s? " (car file-names))
              (format "Revert %d files? " num-of-files)))
       (message "reverting: %s" (mapconcat 'identity file-names ", "))
-      (svk-run-svk t t 'revert "revert" "--" file-names))))
+      (svk-run-svk t t 'revert "revert" "--" (mapcar 'shell-quote-argument file-names)))))
 
 (defun svk-status-rm ()
   "Run `svk rm' on all selected files.
@@ -2905,7 +2905,7 @@ See `svk-status-marked-files' for what counts as selected."
                (format "Remove %s? " (car file-names))
              (format "Remove %d files? " num-of-files)))
       (message "removing: %s" (mapconcat 'identity file-names ", "))
-      (svk-run-svk t t 'rm "rm" "--" file-names)))))
+      (svk-run-svk t t 'rm "rm" "--" file-names))))
 
 (defun svk-status-update-cmd ()
   "Run `svk update'."
