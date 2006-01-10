@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 11 2006-01-10 20:21:10Z intrigeri $
+;;; $Id: psvk.el 12 2006-01-10 20:21:31Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -127,8 +127,6 @@
 ;;
 ;; * quote some arguments for the shell (filenames as args, filenames as
 ;;   svn:ignore, etc.)
-;; * args list flattening is done by svk-status-flatten-list, no need to do it
-;;   manually
 ;; * the functions using svk-status-get-specific-revision-internal can not work,
 ;;   since it needs svn-wc-adm-dir-name (.svn) that was obviously removed:
 ;;     - svk-status-get-specific-revision
@@ -3617,15 +3615,11 @@ Commands:
       (setq svk-status-operated-on-dot
             (and (= 1 (length svk-status-files-to-commit))
                  (string= "." (svk-status-line-info->filename (car svk-status-files-to-commit)))))
-      (svk-run-svk t t 'commit 
-                   (append
-                    (list
-                     "commit"
-                     (unless svk-status-recursive-commit "--non-recursive")
-                     "-F" svk-status-temp-file-to-remove
-                     svk-status-default-commit-arguments
-                     )
-                    (mapcar 'svk-status-line-info->filename svk-status-files-to-commit))))
+      (svk-run-svk t t 'commit "commit"
+                   (unless svk-status-recursive-commit "--non-recursive")
+                   "-F" svk-status-temp-file-to-remove
+                   svk-status-default-commit-arguments
+                   (mapcar 'svk-status-line-info->filename svk-status-files-to-commit)))
     (set-window-configuration svk-status-pre-commit-window-configuration)
     (message "svk-log editing done")))
 
