@@ -1,6 +1,6 @@
 ;;; psvk.el --- SVK interface for Emacs
 ;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 13 2006-01-10 20:21:54Z intrigeri $
+;;; $Id: psvk.el 14 2006-01-10 20:22:17Z intrigeri $
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
@@ -136,6 +136,7 @@
 ;; * 'svk export' does not exist.
 ;; * svk-status-base-dir: find the base checkout dir
 ;; * add SVK functions that SVN does not support
+;; * use great ideas from vc-svk-co-* functions
 ;; * submit SVK bug report for it's management of filenames starting with '++'.
 ;; * use this work to add SVK support to psvn.el
 
