@@ -1,6 +1,5 @@
 ;;; psvk.el --- SVK interface for Emacs
-;;; svn co https://intrigeri.boum.org/svn/pub/psvk
-;;; $Id: psvk.el 15 2006-01-10 20:22:39Z intrigeri $
+;;; git clone git://gaffer.ptitcanardnoir.org/psvk.git
 ;;; intrigeri@boum.org
 
 ;; Based upon psvn.el 17954 2005-12-22 23:06:36Z xsteve
